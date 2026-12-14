@@ -2,25 +2,59 @@
 
 #include <algorithm>
 #include <cmath>
-#include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#include <fstream>
 #include <sstream>
+#include <vector>
 
 #define STB_IMAGE_IMPLEMENTATION
 #include "stb_image.h"
 
 extern "C" {
-int stb_vorbis_decode_filename(const char* filename, int* channels, int* sample_rate,
-                               short** output);
+int stb_vorbis_decode_memory(const unsigned char* mem, int len, int* channels,
+                             int* sample_rate, short** output);
 }
 
 namespace reflappy {
 
+namespace {
+
+// SDL_IOFromFile works with both plain files and Android APK assets, so all
+// read-only game data goes through it instead of stdio/fstream.
+bool readAssetFile(const std::string& path, std::vector<unsigned char>& out) {
+    SDL_IOStream* io = SDL_IOFromFile(path.c_str(), "rb");
+    if (!io) {
+        SDL_Log("ReFlappy: cannot open %s: %s", path.c_str(), SDL_GetError());
+        return false;
+    }
+    const Sint64 size = SDL_GetIOSize(io);
+    if (size <= 0 || size > 64 * 1024 * 1024) {
+        SDL_Log("ReFlappy: invalid size for %s", path.c_str());
+        SDL_CloseIO(io);
+        return false;
+    }
+    out.resize(static_cast<size_t>(size));
+    const size_t got = SDL_ReadIO(io, out.data(), out.size());
+    SDL_CloseIO(io);
+    if (got != out.size()) {
+        SDL_Log("ReFlappy: short read for %s", path.c_str());
+        out.clear();
+        return false;
+    }
+    return true;
+}
+
+}  // namespace
+
 bool setWindowIcon(SDL_Window* window, const std::string& path) {
+    std::vector<unsigned char> bytes;
+    if (!readAssetFile(path, bytes)) {
+        SDL_Log("ReFlappy: cannot load window icon %s", path.c_str());
+        return false;
+    }
     int w = 0, h = 0, channels = 0;
-    stbi_uc* pixels = stbi_load(path.c_str(), &w, &h, &channels, 4);
+    stbi_uc* pixels = stbi_load_from_memory(bytes.data(), static_cast<int>(bytes.size()),
+                                            &w, &h, &channels, 4);
     if (!pixels) {
         SDL_Log("ReFlappy: cannot load window icon %s", path.c_str());
         return false;
@@ -42,8 +76,14 @@ bool setWindowIcon(SDL_Window* window, const std::string& path) {
 namespace {
 
 SDL_Texture* textureFromFile(SDL_Renderer* renderer, const std::string& path) {
+    std::vector<unsigned char> bytes;
+    if (!readAssetFile(path, bytes)) {
+        SDL_Log("ReFlappy: cannot load image %s", path.c_str());
+        return nullptr;
+    }
     int w = 0, h = 0, channels = 0;
-    stbi_uc* pixels = stbi_load(path.c_str(), &w, &h, &channels, 4);
+    stbi_uc* pixels = stbi_load_from_memory(bytes.data(), static_cast<int>(bytes.size()),
+                                            &w, &h, &channels, 4);
     if (!pixels) {
         SDL_Log("ReFlappy: cannot load image %s: %s", path.c_str(), stbi_failure_reason());
         return nullptr;
@@ -95,11 +135,12 @@ bool Atlas::load(SDL_Renderer* renderer, const std::string& assetDir) {
     atlasHeight_ = static_cast<int>(height);
 
     const std::string txtPath = assetDir + "/atlas.txt";
-    std::ifstream in(txtPath);
-    if (!in) {
+    std::vector<unsigned char> atlasText;
+    if (!readAssetFile(txtPath, atlasText)) {
         SDL_Log("ReFlappy: atlas description missing (%s)", txtPath.c_str());
         return false;
     }
+    std::istringstream in(std::string(atlasText.begin(), atlasText.end()));
 
     std::string line;
     while (std::getline(in, line)) {
@@ -245,10 +286,15 @@ void Audio::shutdown() {
 
 Audio::Sound Audio::loadOgg(const std::string& path) {
     Sound sound;
+    std::vector<unsigned char> bytes;
+    if (!readAssetFile(path, bytes)) {
+        return sound;
+    }
     int channels = 0;
     int rate = 0;
     short* decoded = nullptr;
-    const int frames = stb_vorbis_decode_filename(path.c_str(), &channels, &rate, &decoded);
+    const int frames = stb_vorbis_decode_memory(bytes.data(), static_cast<int>(bytes.size()),
+                                                &channels, &rate, &decoded);
     if (frames <= 0 || !decoded) {
         return sound;
     }

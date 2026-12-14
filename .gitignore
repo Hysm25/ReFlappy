@@ -7,6 +7,14 @@ build/
 # Reference APK: not required to build or run, and not redistributed here
 com.dotgears.flappybird-*.apk
 
+# Android build outputs and fetched/generated inputs
+android/.gradle/
+android/build/
+android/app/build/
+android/app/jni/SDL/
+android/app/src/main/assets/assets/
+android/local.properties
+
 # Editor and OS junk
 .DS_Store
 *~

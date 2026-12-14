@@ -1,5 +1,6 @@
 // ReFlappy - native SDL3 port of the original Flappy Bird 1.3 (Android).
 #include <SDL3/SDL.h>
+#include <SDL3/SDL_main.h>
 
 #include <algorithm>
 #include <cmath>
@@ -83,6 +84,16 @@ std::string defaultDataDir() {
     if (const char* env = std::getenv("REFLAPPY_DATA_DIR")) {
         return env;
     }
+#ifdef SDL_PLATFORM_ANDROID
+    // Android has no writable HOME; use the app's private files directory.
+    if (char* pref = SDL_GetPrefPath("Hysm25", "ReFlappy")) {
+        std::string dir(pref);
+        SDL_free(pref);
+        if (!dir.empty()) {
+            return dir;
+        }
+    }
+#endif
     if (const char* xdg = std::getenv("XDG_DATA_HOME")) {
         return std::string(xdg) + "/ReFlappy";
     }

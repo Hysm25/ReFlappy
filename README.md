@@ -88,12 +88,39 @@ The native replacement for the Google Play-only buttons:
 The demo options are developer tools for regression screenshots; they are not part of
 the normal game flow.
 
+## Android build
+
+The `android/` directory contains the official SDL3 Android project template wired to
+this repository. The same `src/` and `assets/` are used for both Linux and Android; no
+second copy is kept. SDL3 (`release-3.4.22`) is fetched by `android/prepare.sh` and is
+not committed.
+
+Requirements: JDK 17, Android SDK 35, NDK `28.2.13676358`, CMake 3.22.1, and the
+Gradle wrapper bundled in `android/`.
+
+```sh
+./android/prepare.sh
+cd android
+./gradlew assembleDebug
+```
+
+The debug-signed APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`.
+GitHub Actions runs the same build on every push and pull request (`.github/workflows/android.yml`)
+and uploads it as the `ReFlappy-android-debug` artifact. The APK targets Android 5.0
+(API 21) and later, is portrait-only, and includes `arm64-v8a`, `armeabi-v7a`, and
+`x86_64`.
+
+On Android, assets are read from the APK through `SDL_IOFromFile` and the high score is
+saved in the app's private files directory (`SDL_GetPrefPath`).
+
 ## Layout
 
 ```
 ReFlappy/
+├── .github/workflows/android.yml
 ├── Makefile
 ├── README.md
+├── android/              SDL3 Android project (Gradle, Java shim, CMake)
 ├── assets/
 │   ├── atlas.txt
 │   ├── gfx/atlas.png, splash.png, icon.png
