@@ -1,0 +1,13 @@
+# Build outputs, objects, dependencies, and generated screenshots
+build/
+*.o
+*.d
+*.bmp
+
+# Reference APK: not required to build or run, and not redistributed here
+com.dotgears.flappybird-*.apk
+
+# Editor and OS junk
+.DS_Store
+*~
+*.swp
