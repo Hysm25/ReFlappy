@@ -1,8 +1,8 @@
 # ReFlappy
 
-Native Linux desktop port of **Flappy Bird 1.3** (`com.dotgears.flappybird`), written in
-C++17 with SDL3. The original APK is used only as a reference and as the source of the
-graphics and sound assets.
+Native **SDL3** port of **Flappy Bird 1.3** (`com.dotgears.flappybird`) for Linux desktop
+and Android, written in C++17. The original APK is used only as a reference and as the
+source of the graphics and sound assets.
 
 ## Status
 
@@ -33,7 +33,7 @@ sudo pacman -S base-devel sdl3
 
 On Debian/Ubuntu the package is usually `libsdl3-dev`.
 
-## Build and run
+## Linux build and run
 
 ```sh
 make            # builds build/ReFlappy
@@ -48,7 +48,8 @@ the executable (`assets`, `../assets`, `../../assets`, `../share/ReFlappy/assets
 
 The high score is stored in `$XDG_DATA_HOME/ReFlappy/highscore.txt`
 (`~/.local/share/ReFlappy/highscore.txt` by default). Override the directory with
-`--data-dir DIR` or `$REFLAPPY_DATA_DIR`.
+`--data-dir DIR` or `$REFLAPPY_DATA_DIR`. On Android it is stored in the app's private
+files directory returned by `SDL_GetPrefPath`.
 
 ## Controls
 
